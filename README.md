@@ -43,6 +43,10 @@ the selected services on the Services tab before changing state. Automatic
 selection works by service type and may pick different simulators when
 multiple servers are present.
 
+To restrict discovery to one simulator, add `Service Namespace: /gzserver`
+to the `SimulationInterfacesPanel` entry in a saved RViz configuration.
+Use an absolute namespace. An empty or omitted value searches all namespaces.
+
 1. Request the simulator features and query its current state.
 2. On a paused simulator, select `STATE_PLAYING`, apply it and query again.
 3. Return to `STATE_PAUSED` and request `SCOPE_STATE` if supported.

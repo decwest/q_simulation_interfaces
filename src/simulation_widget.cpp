@@ -155,8 +155,6 @@ namespace q_simulation_interfaces
         serviceDiscovery_.initializeServiceUI(this);
         serviceDiscovery_.initializeServices(node_);
 
-        // Create spawn point marker
-        CreateSpawnPointMarker();
     }
 
     void SimulationWidget::hideEvent(QHideEvent* event)
@@ -171,7 +169,7 @@ namespace q_simulation_interfaces
     void SimulationWidget::showEvent(QShowEvent* event)
     {
         RCLCPP_INFO(node_->get_logger(), "showEvent");
-        if (interactiveMarkerServer_)
+        if (interactiveMarkerServer_ && spawnEntityService_)
         {
             CreateSpawnPointMarker();
             UpdateSpawnPointMarker(); // Ensure the marker is updated when shown
@@ -889,7 +887,7 @@ namespace q_simulation_interfaces
 
     void SimulationWidget::UpdateSpawnPointMarker()
     {
-        if (!interactiveMarkerServer_)
+        if (!interactiveMarkerServer_ || !spawnEntityService_)
         {
             return;
         }
@@ -936,6 +934,16 @@ namespace q_simulation_interfaces
             if (spawnEntityService_)
             {
                 serviceInterfaces_.insert(spawnEntityService_);
+                if (isVisible())
+                {
+                    CreateSpawnPointMarker();
+                    UpdateSpawnPointMarker();
+                }
+            }
+            else if (interactiveMarkerServer_)
+            {
+                interactiveMarkerServer_->erase("spawn_point");
+                interactiveMarkerServer_->applyChanges();
             }
             break;
         case ServiceType::SERVICE_GET_ENTITIES:

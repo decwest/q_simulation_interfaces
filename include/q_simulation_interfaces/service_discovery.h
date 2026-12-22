@@ -122,6 +122,7 @@ namespace q_simulation_interfaces
         void autoSelectServices();
 
         rclcpp::Node::SharedPtr node_;
+        QString serviceNamespace_;
         QWidget* parent_;
 
         // Buttons for controlling the service discovery

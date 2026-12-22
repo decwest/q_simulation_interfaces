@@ -21,7 +21,7 @@
        <string>Simulation</string>
       </attribute>
       <layout class="QGridLayout" name="gridLayout">
-       <item row="1" column="2">
+       <item row="6" column="2">
         <widget class="QListWidget" name="listCapabilities"/>
        </item>
        <item row="3" column="2">
@@ -48,7 +48,7 @@
          </property>
         </widget>
        </item>
-       <item row="1" column="0">
+       <item row="6" column="0">
         <widget class="QPushButton" name="GetSimCapabilites">
          <property name="text">
           <string>GetSimCapabilities</string>

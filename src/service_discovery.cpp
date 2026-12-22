@@ -134,6 +134,14 @@ namespace q_simulation_interfaces
                     continue;
                 }
 
+                // Restrict both services and actions to the selected simulator.
+                const auto name = serviceName.substr(0, serviceName.find("/_action/"));
+                const auto lastSlash = name.rfind('/');
+                if (!serviceNamespace_.isEmpty() &&
+                    name.substr(0, lastSlash == 0 ? 1 : lastSlash) != serviceNamespace_.toStdString())
+                {
+                    continue;
+                }
 
                 for (const auto& serviceType : serviceTypes)
                 {
@@ -191,6 +199,10 @@ namespace q_simulation_interfaces
                     comboBox->setCurrentIndex(selectedIndex); // Restore selection if possible
 
                     comboBox->blockSignals(false); // Re-enable signals
+                    if (selectedIndex == 0 && previousSelection != "Not selected" && !previousSelection.isEmpty())
+                    {
+                        emit serviceComboBoxChanged(serviceInfo.type, "");
+                    }
                 }
             }
         }
@@ -211,7 +223,6 @@ namespace q_simulation_interfaces
             if (comboBox && comboBox->count() > 1 && comboBox->currentIndex() == 0) // "Not selected" is selected
             {
                 comboBox->setCurrentIndex(1); // Select the first available service
-                emit serviceComboBoxChanged(serviceInfo.type, comboBox->currentText());
             }
         }
     }
@@ -272,6 +283,7 @@ namespace q_simulation_interfaces
 
     void ServiceDiscovery::saveConfig(rviz_common::Config config) const
     {
+        config.mapSetValue("Service Namespace", serviceNamespace_);
         for (const auto& serviceInfo : SUPPORTED_SERVICE_IDL_TYPES)
         {
             QComboBox* comboBox = serviceComboBoxes_[serviceInfo.type];
@@ -285,6 +297,16 @@ namespace q_simulation_interfaces
 
     void ServiceDiscovery::loadConfig(const rviz_common::Config& config)
     {
+        serviceNamespace_.clear();
+        config.mapGetString("Service Namespace", &serviceNamespace_);
+        while (serviceNamespace_.size() > 1 && serviceNamespace_.endsWith('/'))
+        {
+            serviceNamespace_.chop(1);
+        }
+        if (node_)
+        {
+            discoverServices();
+        }
         for (const auto& serviceInfo : SUPPORTED_SERVICE_IDL_TYPES)
         {
             QComboBox* comboBox = serviceComboBoxes_[serviceInfo.type];
