@@ -13,19 +13,25 @@
 # limitations under the License.
 #
 
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.14)
 project(q_simulation_interfaces)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
-SET(CMAKE_AUTOUIC ON)
+set(CMAKE_AUTOUIC ON)
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(Qt5 REQUIRED COMPONENTS Widgets)
-find_package(simulation_interfaces 1 REQUIRED)
+
+find_package(simulation_interfaces 2 REQUIRED)
 find_package(rclcpp_action REQUIRED)
-find_package(tf2 REQUIRED)
 find_package(pluginlib REQUIRED)
 find_package(rviz_common REQUIRED)
+# Match the Qt ABI exported by RViz, including systems with both Qt versions.
+if(TARGET Qt6::Widgets)
+  set(QT_WIDGETS Qt6::Widgets)
+else()
+  find_package(Qt5 REQUIRED COMPONENTS Widgets)
+  set(QT_WIDGETS Qt5::Widgets)
+endif()
 find_package(visualization_msgs REQUIRED)
 find_package(interactive_markers REQUIRED)
 find_package(tf2 REQUIRED)
@@ -36,36 +42,39 @@ find_package(rosidl_runtime_cpp REQUIRED)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(CMAKE_CXX_STANDARD 17)
 
-# Add UI file
-
-qt5_wrap_cpp(MOC_FILES
+set(PANEL_HEADERS
         include/q_simulation_interfaces/simulation_panel.h
         include/q_simulation_interfaces/service_discovery.h
 )
 
 set(SOURCES src/simulation_widget.cpp src/simulation_panel.cpp src/service_discovery.cpp)
 
-add_library(${PROJECT_NAME} SHARED ${SOURCES} ${MOC_FILES})
+add_library(${PROJECT_NAME} SHARED ${SOURCES} ${PANEL_HEADERS})
+if(simulation_interfaces_VERSION VERSION_GREATER_EQUAL 2.1)
+  target_compile_definitions(${PROJECT_NAME} PRIVATE SIMULATION_INTERFACES_GE_2_1)
+endif()
 target_include_directories(${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>
 )
-ament_target_dependencies(${PROJECT_NAME}
-    rclcpp
-    rclcpp_action
-    simulation_interfaces
-    pluginlib rviz_common  interactive_markers visualization_msgs
-    tf2 tf2_ros tf2_geometry_msgs rosidl_runtime_cpp
-)
-
-target_link_libraries(${PROJECT_NAME}
-  Qt5::Widgets
+target_link_libraries(${PROJECT_NAME} PUBLIC
+  ${QT_WIDGETS}
+  rclcpp::rclcpp
+  rclcpp_action::rclcpp_action
+  ${simulation_interfaces_TARGETS}
+  pluginlib::pluginlib
+  rviz_common::rviz_common
+  interactive_markers::interactive_markers
+  ${visualization_msgs_TARGETS}
+  tf2::tf2
+  tf2_ros::tf2_ros
+  tf2_geometry_msgs::tf2_geometry_msgs
+  rosidl_runtime_cpp::rosidl_runtime_cpp
 )
 
 # Create standalone executable
-add_executable(${PROJECT_NAME}_standalone src/standalone_main.cpp src/simulation_widget.cpp ${MOC_FILES})
-target_link_libraries(${PROJECT_NAME}_standalone ${PROJECT_NAME} Qt5::Widgets)
-ament_target_dependencies(${PROJECT_NAME}_standalone rclcpp)
+add_executable(${PROJECT_NAME}_standalone src/standalone_main.cpp)
+target_link_libraries(${PROJECT_NAME}_standalone PRIVATE ${PROJECT_NAME})
 
 install(TARGETS ${PROJECT_NAME}
         EXPORT export_${PROJECT_NAME}

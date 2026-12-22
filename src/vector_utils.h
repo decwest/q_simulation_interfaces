@@ -18,7 +18,7 @@
 #include <QDebug>
 #include <QString>
 #include <QStringList>
-#include <tf2/LinearMath/Vector3.h>
+#include <tf2/LinearMath/Vector3.hpp>
 
 inline QString VectorToQstring(const tf2::Vector3& v)
 {

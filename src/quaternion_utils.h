@@ -15,8 +15,8 @@
 
 #pragma once
 
-#include <tf2/LinearMath/Quaternion.h>
-#include <tf2/LinearMath/Vector3.h>
+#include <tf2/LinearMath/Quaternion.hpp>
+#include <tf2/LinearMath/Vector3.hpp>
 
 inline tf2::Quaternion AxisAngleToQuaternion(const tf2::Vector3& axis, const double angle)
 {

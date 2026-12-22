@@ -152,3 +152,6 @@ namespace q_simulation_interfaces
     }
 
 } // namespace q_simulation_interfaces
+
+#include <pluginlib/class_list_macros.hpp>
+PLUGINLIB_EXPORT_CLASS(q_simulation_interfaces::SimulationPanel, rviz_common::Panel)

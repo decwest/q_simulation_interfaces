@@ -20,7 +20,7 @@
 #include <rclcpp_action/create_client.hpp>
 #include <rviz_common/display_context.hpp>
 #include <simulation_interfaces/action/simulate_steps.hpp>
-#include <tf2/LinearMath/Quaternion.h>
+#include <tf2/LinearMath/Quaternion.hpp>
 #include "quaternion_utils.h"
 #include "service.h"
 #include "string_to_keys.h"
@@ -250,13 +250,18 @@ namespace q_simulation_interfaces
 
         simulation_interfaces::srv::LoadWorld::Request request;
         auto selectedWorld = ui_->availableWorldsCombo->currentText();
+#ifdef SIMULATION_INTERFACES_GE_2_1
+        auto& resource = request.world_resource;
+#else
+        auto& resource = request;
+#endif
         if (useUriForWorlds_)
         {
-            request.uri = selectedWorld.toStdString();
+            resource.uri = selectedWorld.toStdString();
         }
         else
         {
-            request.resource_string = selectedWorld.toStdString();
+            resource.resource_string = selectedWorld.toStdString();
         }
 
         auto cb = [this](auto response)
@@ -464,8 +469,14 @@ namespace q_simulation_interfaces
             // Refresh entities and state after reset
             if (response && response->result.result == simulation_interfaces::msg::Result::RESULT_OK)
             {
-                GetAllEntities();
-                GetSimulationState();
+                if (getEntitiesService_)
+                {
+                    GetAllEntities();
+                }
+                if (getSimulationStateService_)
+                {
+                    GetSimulationState();
+                }
             }
         };
         resetSimulationService_->call_service_async(cb, request);
@@ -669,6 +680,9 @@ namespace q_simulation_interfaces
 
                         simulation_interfaces::srv::SetEntityState::Request request;
                         request.entity = entity;
+#ifdef SIMULATION_INTERFACES_GE_2_1
+                        request.set_pose = true;
+#endif
                         request.state.pose = pose;
                         request.state.header.frame_id = feedback->header.frame_id;
                         setEntityStateService_->call_service_async(nullptr, request);
@@ -692,6 +706,10 @@ namespace q_simulation_interfaces
 
         simulation_interfaces::srv::SetEntityState::Request request;
         request.entity = ui_->ComboEntities->currentText().toStdString();
+#ifdef SIMULATION_INTERFACES_GE_2_1
+        request.set_pose = true;
+        request.set_twist = true;
+#endif
         request.state.pose.position.x = ui_->StatePosX->value();
         request.state.pose.position.y = ui_->StatePosY->value();
         request.state.pose.position.z = ui_->StatePosZ->value();
@@ -729,7 +747,7 @@ namespace q_simulation_interfaces
 
         simulation_interfaces::srv::SpawnEntity::Request request;
         request.name = ui_->lineEditName->text().toStdString();
-        request.uri = ui_->ComboSpawables->currentText().toStdString();
+        request.entity_resource.uri = ui_->ComboSpawables->currentText().toStdString();
         request.entity_namespace = ui_->lineEditNamespace->text().toStdString();
         request.allow_renaming = ui_->checkBoxAllowRename->isChecked();
         request.initial_pose.header.frame_id = ui_->spawnFrameLineEdit->text().toStdString();
@@ -780,11 +798,11 @@ namespace q_simulation_interfaces
 
                 auto spawnables = response->spawnables;
                 std::sort(spawnables.begin(), spawnables.end(),
-                          [](const auto& a, const auto& b) { return a.uri < b.uri; });
+                          [](const auto& a, const auto& b) { return a.entity_resource.uri < b.entity_resource.uri; });
 
                 for (const auto& spawnable : spawnables)
                 {
-                    ui_->ComboSpawables->addItem(QString::fromStdString(spawnable.uri));
+                    ui_->ComboSpawables->addItem(QString::fromStdString(spawnable.entity_resource.uri));
                 }
 
                 if (ui_->ComboSpawables->findText(selectedSpawnable) != -1)

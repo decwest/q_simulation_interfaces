@@ -42,5 +42,3 @@ namespace q_simulation_interfaces
         std::shared_ptr<rviz_common::ros_integration::RosNodeAbstractionIface> node_ptr_;
     };
 } // namespace q_simulation_interfaces
-#include <pluginlib/class_list_macros.hpp>
-PLUGINLIB_EXPORT_CLASS(q_simulation_interfaces::SimulationPanel, rviz_common::Panel)
