@@ -154,13 +154,11 @@ namespace q_simulation_interfaces
         // Initialize service discovery
         serviceDiscovery_.initializeServiceUI(this);
         serviceDiscovery_.initializeServices(node_);
-
     }
 
     void SimulationWidget::hideEvent(QHideEvent* event)
     {
-        RCLCPP_INFO(node_->get_logger(), "hideEvent");
-        if (interactiveMarkerServer_)
+        if (interactiveMarkerServer_ && node_ && rclcpp::ok(node_->get_node_base_interface()->get_context()))
         {
             interactiveMarkerServer_->clear();
             interactiveMarkerServer_->applyChanges();
@@ -168,8 +166,8 @@ namespace q_simulation_interfaces
     }
     void SimulationWidget::showEvent(QShowEvent* event)
     {
-        RCLCPP_INFO(node_->get_logger(), "showEvent");
-        if (interactiveMarkerServer_ && spawnEntityService_)
+        if (interactiveMarkerServer_ && spawnEntityService_ && node_ &&
+            rclcpp::ok(node_->get_node_base_interface()->get_context()))
         {
             CreateSpawnPointMarker();
             UpdateSpawnPointMarker(); // Ensure the marker is updated when shown
@@ -818,6 +816,10 @@ namespace q_simulation_interfaces
 
     void SimulationWidget::UpdateServices()
     {
+        if (!node_ || !rclcpp::ok(node_->get_node_base_interface()->get_context()))
+        {
+            return;
+        }
 
         if (actionThreadRunning_)
         {

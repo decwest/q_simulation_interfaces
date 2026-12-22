@@ -109,9 +109,10 @@ namespace q_simulation_interfaces
 
     void ServiceDiscovery::discoverServices()
     {
-        if (!node_)
+        // Qt timers can fire between ROS shutdown and destruction of the panel.
+        if (!node_ || !rclcpp::ok(node_->get_node_base_interface()->get_context()))
         {
-            RCLCPP_ERROR(rclcpp::get_logger("ServiceDiscovery"), "Node not initialized");
+            stopAutoService();
             return;
         }
 
@@ -214,6 +215,11 @@ namespace q_simulation_interfaces
 
     void ServiceDiscovery::autoSelectServices()
     {
+        if (!node_ || !rclcpp::ok(node_->get_node_base_interface()->get_context()))
+        {
+            stopAutoService();
+            return;
+        }
         discoverServices();
 
         // For each service type, select first automatically if not selected is selected.
